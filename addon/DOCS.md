@@ -255,6 +255,12 @@ for diagnosis.
 
 ## Network exposure
 
-Host networking is required for reliable UDP camera discovery and WebRTC. The
-generated go2rtc API and RTSP listeners do not use authentication. Restrict
-ports 1984, 8554, and 8555 to trusted clients with network policy or a firewall.
+The go2rtc web interface and API listen on IPv4 loopback. For remote
+administration, forward the configured API port to a local port over SSH on
+the add-on host. The Supervisor's direct Web UI link and HTTP watchdog are
+unavailable with the loopback listener.
+
+Host networking allows UDP camera discovery and media transport. RTSP remains
+unauthenticated. Limit access to RTSP (TCP 8554) and WebRTC transport (TCP and
+UDP 8555) to trusted clients with a firewall. Use RTSP for Home Assistant
+playback or provide authenticated access to the signaling API for WebRTC.

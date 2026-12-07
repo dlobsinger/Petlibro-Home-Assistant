@@ -567,7 +567,7 @@ def render_go2rtc(
         "CAMERA_COMPONENT_LOG_LEVEL": yaml_string(
             "debug" if options["log_level"] in {"debug", "trace"} else "info"
         ),
-        "API_LISTEN": yaml_string(f":{options['go2rtc_api_port']}"),
+        "API_LISTEN": yaml_string(f"127.0.0.1:{options['go2rtc_api_port']}"),
         "RTSP_LISTEN": yaml_string(f":{options['go2rtc_rtsp_port']}"),
         "WEBRTC_LISTEN": yaml_string(f":{options['go2rtc_webrtc_port']}"),
         "STREAMS": "\n".join(streams) if streams else "  {}",

@@ -11,15 +11,11 @@ boot: auto
 stage: experimental
 init: false
 host_network: true
-webui: http://[HOST]:[PORT:1984]/
-watchdog: http://[HOST]:[PORT:1984]/
 ports:
-  1984/tcp: 1984
   8554/tcp: 8554
   8555/tcp: 8555
   8555/udp: 8555
 ports_description:
-  1984/tcp: go2rtc web interface and API
   8554/tcp: go2rtc RTSP server
   8555/tcp: go2rtc WebRTC TCP transport
   8555/udp: go2rtc WebRTC UDP transport

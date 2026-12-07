@@ -86,9 +86,9 @@ by an ordinary add-on installation without registry authentication.
 
 ## Check go2rtc
 
-Open the web interface at `http://HOME_ASSISTANT_HOST:1984/` or the configured
-API port. Confirm that the configured stream exists and inspect its connection
-status.
+Access the web interface at `http://127.0.0.1:1984/` from the add-on host,
+or use an SSH local forward to its loopback API port. Confirm that the
+configured stream exists and inspect its connection status.
 
 Test RTSP from a trusted host:
 

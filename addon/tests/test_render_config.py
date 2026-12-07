@@ -27,6 +27,11 @@ class RenderConfigTests(unittest.TestCase):
         self.assertIn("image: ghcr.io/tannerln7/ha-addon-petlibro-local\n", manifest)
         self.assertIn("arch:\n  - amd64\n", manifest)
 
+        config = yaml.safe_load(manifest)
+        self.assertNotIn("1984/tcp", config["ports"])
+        self.assertNotIn("webui", config)
+        self.assertNotIn("watchdog", config)
+
     def test_state_agent_manifest_default_matches_signed_release_feed(self):
         expected = (
             "https://raw.githubusercontent.com/tannerln7/Petlibro-Home-Assistant/"
@@ -182,7 +187,10 @@ class RenderConfigTests(unittest.TestCase):
             apps = (data_dir / "apps.yaml").read_text(encoding="utf-8")
             appdaemon = (data_dir / "appdaemon.yaml").read_text(encoding="utf-8")
             registry = (data_dir / "devices.json").read_text(encoding="utf-8")
-            self.assertIn('  origin: "*"\n', go2rtc)
+            self.assertIn('api:\n  listen: "127.0.0.1:1984"\n\n', go2rtc)
+            self.assertNotIn("origin:", go2rtc)
+            self.assertIn('rtsp:\n  listen: ":8554"\n', go2rtc)
+            self.assertIn('webrtc:\n  listen: ":8555"\n', go2rtc)
             self.assertIn("petlibro://192.0.2.100?", go2rtc)
             self.assertNotIn("subnet=", go2rtc)
             self.assertNotIn("ack=", go2rtc)

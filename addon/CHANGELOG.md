@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Restrict the go2rtc web UI and API to IPv4 loopback and remove permissive
+  cross-origin access. Use a local SSH forward for remote administration.
+  The Supervisor Web UI link and HTTP watchdog have been removed. Use RTSP for
+  playback from Home Assistant, or provide authenticated WebRTC signaling.
+
 ## 0.3.16
 
 - Update the pinned go2rtc fork to the stable

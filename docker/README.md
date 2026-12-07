@@ -13,7 +13,7 @@ does not replace the one-time feeder bootstrap.
 - Docker Engine and the Docker Compose plugin
 - LXC nesting enabled when Docker runs inside an unprivileged container
 - network reachability from the LXC to the feeder and MQTT broker
-- firewall access for TCP 1984/8554 and TCP+UDP 8555 as needed
+- firewall access for TCP 8554 and TCP+UDP 8555 as needed for trusted media clients
 
 Docker-in-LXC configuration varies by Proxmox version and security policy. Use
 an unprivileged container where possible and grant only the features Docker

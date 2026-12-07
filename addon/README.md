@@ -56,7 +56,7 @@ local ignored configuration file, never in source control.
 
 The image normally exposes:
 
-- `1984/tcp`: go2rtc web interface and API;
+- `127.0.0.1:1984/tcp`: go2rtc web interface and API, reachable from the add-on host;
 - `8554/tcp`: RTSP;
 - `8555/tcp` and `8555/udp`: WebRTC transports.
 
