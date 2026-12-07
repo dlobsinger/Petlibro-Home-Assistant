@@ -3,6 +3,7 @@
 // Browser-side receive verification. No screen/video/audio is recorded.
 const fs = require('node:fs');
 const { chromium } = require('playwright');
+const { observePresentation } = require('./presentation.cjs');
 const [configFile, reportFile] = process.argv.slice(2);
 if (!configFile || !reportFile) {
   console.error('usage: node browser.cjs <private-config.json> <private-result.json>');
@@ -34,7 +35,7 @@ async function receiveState(page) {
     return { connection: pc.connectionState,
       video: { readyState: video.readyState, currentTime: video.currentTime || 0,
                width: video.videoWidth || 0, height: video.videoHeight || 0,
-               presentedFrames: window.__liveTestPresentedFrames || 0 },
+               presentedFrames: window.__liveTestPresentation.frames },
       tracks: pc.getReceivers().map(r => ({ kind: r.track.kind,
         state: r.track.readyState, muted: r.track.muted })), inbound };
   });
@@ -90,7 +91,6 @@ async function run() {
   await context.addInitScript(() => {
     const Native = window.RTCPeerConnection;
     window.__liveTestPeerConnections = [];
-    window.__liveTestPresentedFrames = 0;
     function Wrapped(...args) {
       const pc = new Native(...args);
       window.__liveTestPeerConnections.push(pc);
@@ -99,22 +99,19 @@ async function run() {
     Wrapped.prototype = Native.prototype;
     Object.setPrototypeOf(Wrapped, Native);
     window.RTCPeerConnection = Wrapped;
-    document.addEventListener('DOMContentLoaded', () => {
-      const v = document.querySelector('video');
-      if (v && typeof v.requestVideoFrameCallback === 'function') {
-        const count = () => { window.__liveTestPresentedFrames++;
-          v.requestVideoFrameCallback(count); };
-        v.requestVideoFrameCallback(count);
-      }
-    });
   });
+  await context.addInitScript(observePresentation);
   const page = await context.newPage();
   await page.goto(config.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.waitForFunction(() => {
+  const ready = await page.waitForFunction(() => {
     const pcs = window.__liveTestPeerConnections || [];
     const v = document.querySelector('video');
-    return pcs.some(p => p.connectionState === 'connected') && v && v.videoWidth > 0 && v.readyState >= 2;
+    const { firstFrameMs } = window.__liveTestPresentation;
+    return firstFrameMs !== null && pcs.some(p => p.connectionState === 'connected') &&
+      v && v.videoWidth > 0 && v.readyState >= 2 && { firstFrameMs };
   }, null, { timeout: 40000, polling: 250 });
+  const { firstFrameMs } = await ready.jsonValue();
+  await ready.dispose();
   const a = await receiveState(page);
   await sleep(5000);
   const b = await receiveState(page);
@@ -125,7 +122,7 @@ async function run() {
   const decodedAdvance = (bv?.framesDecoded || 0) - (av?.framesDecoded || 0);
   const displayAdvance = b.video.presentedFrames - a.video.presentedFrames;
   const timeAdvance = b.video.currentTime - a.video.currentTime;
-  let evidence = { connection: b.connection, videoWidth: b.video.width, videoHeight: b.video.height,
+  let evidence = { firstFrameMs, connection: b.connection, videoWidth: b.video.width, videoHeight: b.video.height,
     decodedAdvance, displayAdvance, playbackTimeAdvance: +timeAdvance.toFixed(3),
     videoCodec: bv?.mimeType, videoPacketsAdvance: (bv?.packets || 0) - (av?.packets || 0),
     videoPacketsLost: bv?.lost || 0 };

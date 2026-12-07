@@ -256,6 +256,9 @@ class Runner:
                 f"Started (UTC): {self.started}", "", "| Scenario | Verdict | Note |", "|---|---|---|"]
         for item in self.results:
             note = item["reason"].replace("|", "\\|").replace("\n", " ")
+            first_frame = item["evidence"].get("firstFrameMs")
+            if first_frame is not None:
+                note += f" (first presented frame: {first_frame} ms)"
             rows.append(f"| {item['scenario']} | {item['verdict']} | {note} |")
         (self.directory / "report.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
@@ -394,7 +397,17 @@ class Runner:
             verdict = ev.get("verdict", "FAIL")
             if p.returncode != 0 and verdict != "FAIL":
                 verdict = "FAIL"
-            self.record(name, verdict, ev.get("evidence", {}), ev.get("reason", ""))
+            evidence = ev.get("evidence", {})
+            reason = ev.get("reason", "")
+            budget = self.args.max_browser_startup_ms
+            if budget is not None and verdict != "FAIL":
+                first_frame = evidence.get("firstFrameMs")
+                evidence["maxBrowserStartupMs"] = budget
+                if first_frame is None:
+                    verdict, reason = "FAIL", "First presented frame was not measured"
+                elif first_frame > budget:
+                    verdict, reason = "FAIL", f"First presented frame exceeded the {budget} ms startup limit"
+            self.record(name, verdict, evidence, reason)
         except Exception as e:
             if p:
                 terminate(p)
@@ -636,6 +649,8 @@ def main() -> int:
     parser.add_argument("--artifacts", type=Path, default=ARTIFACTS)
     parser.add_argument("--soak-seconds", type=int, default=300)
     parser.add_argument("--skip-browser", action="store_true")
+    parser.add_argument("--max-browser-startup-ms", type=int,
+                        help="Fail a browser scenario if its first presented frame exceeds this limit")
     parser.add_argument("--allow-direct-session", action="store_true")
     parser.add_argument("--list", action="store_true", help="List scenarios, no hardware access")
     args = parser.parse_args()
@@ -645,6 +660,11 @@ def main() -> int:
         print("stress: release + native_direct* (opt-in), in_session_resolution_change (review only)")
         print("* configuration or explicit permission required")
         return 0
+    if args.max_browser_startup_ms is not None:
+        if not 1 <= args.max_browser_startup_ms <= 40000:
+            parser.error("--max-browser-startup-ms must be between 1 and 40000")
+        if args.skip_browser:
+            parser.error("--max-browser-startup-ms requires browser testing")
     if args.soak_seconds < 15 or args.soak_seconds > 7200:
         parser.error("--soak-seconds must be between 15 and 7200")
     try:
