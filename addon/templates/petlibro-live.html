@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Petlibro live camera</title>
+    <style>
+        body { margin: 0; background: #141618; color: #fff; font: 1rem system-ui, sans-serif; }
+        main { max-width: 70rem; margin: 1rem auto; padding: 0 1rem; }
+        video-stream { display: block; }
+        a:not([hidden]) { color: #b9d9ff; display: inline-flex; align-items: center; min-height: 44px; }
+    </style>
+</head>
+<body>
+<main>
+    <div id="player"></div>
+    <p id="status" role="status">Connecting to the live camera…</p>
+    <a id="fallback" hidden>Use compatibility playback</a>
+</main>
+<script type="module">
+    import {startPlayer} from "./petlibro-live.mjs";
+    startPlayer(window, document);
+</script>
+</body>
+</html>
