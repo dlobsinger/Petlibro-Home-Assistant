@@ -286,6 +286,9 @@ class Backend:
     def error_listen(self, callback):
         self.error_callback = callback
 
+    def detection_event_listen(self, callback):
+        self.client.detection_event_listen(callback)
+
     def feed_success_listen(self, callback):
         self.feed_success_callback = callback
 
