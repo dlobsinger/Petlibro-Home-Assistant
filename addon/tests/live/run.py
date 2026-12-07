@@ -375,6 +375,7 @@ class Runner:
         url = f"{self.api}/webrtc.html?src={quote(self.stream, safe='')}&media={'video%2Baudio' if audio else 'video'}"
         payload = {"url": url, "audio": audio,
                    "stimulus": truth(self.c.get("TEST_AUDIO_STIMULUS_PRESENT")),
+                   "sampleLowLight": self.args.sample_low_light and not audio,
                    "headless": not self.c.get("TEST_BROWSER_HEADLESS", "1").lower() in ("0", "false", "no")}
         cfg = self.directory / f"{name}.json"
         write_private(cfg, json.dumps(payload))
@@ -649,6 +650,8 @@ def main() -> int:
     parser.add_argument("--artifacts", type=Path, default=ARTIFACTS)
     parser.add_argument("--soak-seconds", type=int, default=300)
     parser.add_argument("--skip-browser", action="store_true")
+    parser.add_argument("--sample-low-light", action="store_true",
+                        help="Report light levels from five decoded browser video frames")
     parser.add_argument("--max-browser-startup-ms", type=int,
                         help="Fail a browser scenario if its first presented frame exceeds this limit")
     parser.add_argument("--allow-direct-session", action="store_true")
@@ -660,6 +663,8 @@ def main() -> int:
         print("stress: release + native_direct* (opt-in), in_session_resolution_change (review only)")
         print("* configuration or explicit permission required")
         return 0
+    if args.sample_low_light and args.skip_browser:
+        parser.error("--sample-low-light requires browser testing")
     if args.max_browser_startup_ms is not None:
         if not 1 <= args.max_browser_startup_ms <= 40000:
             parser.error("--max-browser-startup-ms must be between 1 and 40000")

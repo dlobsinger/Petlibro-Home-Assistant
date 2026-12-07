@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { observePresentation } = require('./presentation.cjs');
+const { readFrameLuma } = require('./low-light.cjs');
 const [configFile, reportFile] = process.argv.slice(2);
 if (!configFile || !reportFile) {
   console.error('usage: node browser.cjs <private-config.json> <private-result.json>');
@@ -39,6 +40,16 @@ async function receiveState(page) {
       tracks: pc.getReceivers().map(r => ({ kind: r.track.kind,
         state: r.track.readyState, muted: r.track.muted })), inbound };
   });
+}
+
+async function lowLightEvidence(page) {
+  const samples = [];
+  for (let i = 0; i < 5; i++) {
+    await sleep(1000);
+    const frame = await page.evaluate(readFrameLuma);
+    if (frame) samples.push(frame);
+  }
+  return samples;
 }
 
 async function soundEnergy(page) {
@@ -113,7 +124,9 @@ async function run() {
   const { firstFrameMs } = await ready.jsonValue();
   await ready.dispose();
   const a = await receiveState(page);
-  await sleep(5000);
+  let lowLight;
+  if (config.sampleLowLight) lowLight = await lowLightEvidence(page);
+  else await sleep(5000);
   const b = await receiveState(page);
   const av = a.inbound?.find(x => x.kind === 'video');
   const bv = b.inbound?.find(x => x.kind === 'video');
@@ -126,7 +139,10 @@ async function run() {
     decodedAdvance, displayAdvance, playbackTimeAdvance: +timeAdvance.toFixed(3),
     videoCodec: bv?.mimeType, videoPacketsAdvance: (bv?.packets || 0) - (av?.packets || 0),
     videoPacketsLost: bv?.lost || 0 };
-  if (!bv || !/video\/H264/i.test(bv.mimeType || '')) {
+  if (lowLight) evidence.frameLuma = lowLight;
+  if (lowLight && lowLight.length !== 5) {
+    output = { verdict: 'FAIL', reason: 'unable to sample five decoded frames for low-light evidence', evidence };
+  } else if (!bv || !/video\/H264/i.test(bv.mimeType || '')) {
     output = { verdict: 'FAIL', reason: 'H.264 inbound receiver missing', evidence };
   } else if (decodedAdvance < 50 || displayAdvance < 20 || timeAdvance < 2 || b.video.width < 320) {
     output = { verdict: 'FAIL', reason: 'video did not advance through decode and presentation', evidence };

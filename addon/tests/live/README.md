@@ -83,6 +83,27 @@ Run without a limit to establish a baseline. Set a limit appropriate to the
 installation to make slow first frames fail the browser scenario. Playback
 advancement and cleanup still need to pass.
 
+## Check low-light playback
+
+Use a stationary scene and start with Home Assistant's **IR night vision** set
+to **Automatic**. With the room dark, run:
+
+```sh
+python3 addon/tests/live/run.py --suite smoke --sample-low-light
+```
+
+The browser report includes `frameLuma`, with the median and 90th-percentile
+luma (0–255) for each of five decoded frames. It saves numerical summaries
+only. Compare with a well-lit run and, on a test feeder, a dark run with **IR
+night vision** set to **On**. Keep the framing and lighting fixed when comparing
+dark runs. Restore **Automatic** after using **On** and verify that the view
+recovers when the room is lit again.
+
+A low luma reading helps distinguish an advancing but dark picture from a
+stalled stream. It does not indicate the physical position of the IR filter.
+There is no installation-independent passing brightness threshold. The
+qualification command leaves the feeder's settings alone.
+
 ## Known v1 boundaries and future work
 
 - Frigate detection/hardware decoder integration and Home Assistant Advanced Camera Card need a genuine installation-specific test adapter; do not infer them from FFmpeg or go2rtc WHEP success.
