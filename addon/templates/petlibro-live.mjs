@@ -38,12 +38,18 @@ export async function startPlayer(browser, page, loadPlayer = () => import("./vi
         const video = videoStream.querySelector("video");
         video.muted = true;
         video.style.objectFit = "contain";
+        const brightness = page.querySelector("#brightness");
+        brightness.addEventListener("input", () => {
+            const level = brightness.valueAsNumber;
+            video.style.filter = level === 1 ? "" : `brightness(${level})`;
+        });
         video.addEventListener("error", openFallback, { once: true });
         const firstFrame = () => {
             if (switching) return;
             browser.clearTimeout(timeout);
             video.removeEventListener("error", openFallback);
             status.hidden = true;
+            page.querySelector("#brightness-control").hidden = false;
         };
         if (video.requestVideoFrameCallback) {
             video.requestVideoFrameCallback(firstFrame);
