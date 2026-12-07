@@ -8,6 +8,8 @@
         body { margin: 0; background: #141618; color: #fff; font: 1rem system-ui, sans-serif; }
         main { max-width: 70rem; margin: 1rem auto; padding: 0 1rem; }
         video-stream { display: block; }
+        label:not([hidden]) { display: flex; align-items: center; gap: .75rem; min-height: 44px; }
+        input { width: min(40vw, 12rem); }
         a:not([hidden]) { color: #b9d9ff; display: inline-flex; align-items: center; min-height: 44px; }
     </style>
 </head>
@@ -15,6 +17,10 @@
 <main>
     <div id="player"></div>
     <p id="status" role="status">Connecting to the live camera…</p>
+    <label id="brightness-control" hidden>
+        Video brightness
+        <input id="brightness" type="range" min="1" max="3" step="0.25" value="1">
+    </label>
     <a id="fallback" hidden>Use compatibility playback</a>
 </main>
 <script type="module">

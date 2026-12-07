@@ -7,6 +7,9 @@ async function fixture({ webRTC = true, hasFrameCallback = true } = {}) {
   const { startPlayer } = await import('../../templates/petlibro-live.mjs');
   const fallback = { hidden: true };
   const status = { hidden: false };
+  const brightnessControl = { hidden: true };
+  const brightness = new EventTarget();
+  brightness.valueAsNumber = 1;
   const redirects = [];
   const timers = new Map();
   const nodes = [];
@@ -18,6 +21,8 @@ async function fixture({ webRTC = true, hasFrameCallback = true } = {}) {
     querySelector: (selector) => ({
       '#fallback': fallback,
       '#status': status,
+      '#brightness-control': brightnessControl,
+      '#brightness': brightness,
       '#player': { append: (node) => nodes.push(node) },
     })[selector],
     createElement(name) {
@@ -38,7 +43,8 @@ async function fixture({ webRTC = true, hasFrameCallback = true } = {}) {
     clearTimeout: (id) => timers.delete(id),
   };
   if (webRTC) browser.RTCPeerConnection = class {};
-  return { startPlayer, browser, page, fallback, status, redirects, timers, nodes, video, stream };
+  return { startPlayer, browser, page, fallback, status, brightnessControl, brightness,
+    redirects, timers, nodes, video, stream };
 }
 
 function assertCompatibilityURL(url) {
@@ -106,4 +112,24 @@ test('a media error before playback clears the watchdog and opens compatibility 
   assert.equal(f.status.hidden, false);
   assert.equal(f.redirects.length, 1);
   assertCompatibilityURL(f.redirects[0]);
+});
+
+test('users can lift dark video without changing the stream or default brightness', async () => {
+  const f = await fixture();
+  await f.startPlayer(f.browser, f.page, async () => {});
+  assert.equal(f.brightnessControl.hidden, true);
+  assert.equal(f.video.style.filter, undefined);
+  f.video.present();
+  assert.equal(f.brightnessControl.hidden, false);
+
+  const source = f.stream.src.href;
+  f.brightness.valueAsNumber = 2;
+  f.brightness.dispatchEvent(new Event('input'));
+  assert.equal(f.video.style.filter, 'brightness(2)');
+  assert.equal(f.stream.src.href, source);
+  assert.deepEqual(f.redirects, []);
+
+  f.brightness.valueAsNumber = 1;
+  f.brightness.dispatchEvent(new Event('input'));
+  assert.equal(f.video.style.filter, '');
 });

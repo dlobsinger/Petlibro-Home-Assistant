@@ -172,7 +172,11 @@ See the [complete installation guide](docs/installation.md) and the
 Open **Settings → Apps → Petlibro Local Hardened → Open Web UI**, then choose
 **stream** beside a camera. The single-camera player tries WebRTC first and
 opens compatibility playback if no frame appears within five seconds. You can
-also select **Use compatibility playback** immediately. If you need a different
+also select **Use compatibility playback** immediately. On the WebRTC player,
+adjust **Video brightness** to bring out faint detail in a dark scene. The
+adjustment applies to the current browser view and resets when you reopen it.
+It does not change the camera's IR setting, the video sent to other viewers,
+or recordings. If you need a different
 transport or several cameras on one page, select the cameras and modes on the
 go2rtc stream list and use its **stream** button.
 
