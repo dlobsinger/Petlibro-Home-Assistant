@@ -255,12 +255,18 @@ for diagnosis.
 
 ## Network exposure
 
-The go2rtc web interface and API listen on IPv4 loopback. For remote
-administration, forward the configured API port to a local port over SSH on
-the add-on host. The Supervisor's direct Web UI link and HTTP watchdog are
-unavailable with the loopback listener.
+The go2rtc web interface and API listen on IPv4 loopback. Open the app’s
+Web UI through Home Assistant to view the camera using authenticated Supervisor
+ingress. The ingress proxy listens on TCP 8099, allows only the Supervisor
+source address, and exposes the media routes. WebRTC media uses TCP/UDP 8555.
 
-Host networking allows UDP camera discovery and media transport. RTSP remains
-unauthenticated. Limit access to RTSP (TCP 8554) and WebRTC transport (TCP and
-UDP 8555) to trusted clients with a firewall. Use RTSP for Home Assistant
-playback or provide authenticated access to the signaling API for WebRTC.
+RTSP defaults to `127.0.0.1:8554` for Home Assistant on the same host.
+When an external RTSP player needs access, set `go2rtc_rtsp_bind` to a specific
+host IPv4 address and restrict TCP 8554 to trusted players with a firewall.
+RTSP access is unauthenticated.
+
+Enable `mqtt_tls` after provisioning a TLS listener on your broker. Set
+`mqtt_host` to a hostname covered by the broker certificate and `mqtt_port`
+to its TLS port. Leave `mqtt_ca_file` empty for system trust, or specify the
+broker’s CA PEM filename in Home Assistant’s SSL directory. Verification stays
+enabled. The stock feeder uses a separate plaintext MQTT connection.
