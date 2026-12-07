@@ -63,6 +63,26 @@ Exit codes: `0`=all PASS, `1`=any FAIL, `2`=incomplete (`REVIEW` or `SKIPPED`) o
 
 After media tests, the runner compares the active go2rtc graph with its initial state. Configured stream definitions and FFmpeg *template* sources legitimately remain after disconnect; only active producers/consumers should disappear. If other viewers were already present before the run, teardown proof is REVIEW, not a false clean-idle claim.
 
+## Compare browser startup
+
+The browser result includes `firstFrameMs`, the time from navigation to the
+first frame submitted to the compositor by the browser. The measurement
+covers the go2rtc WebRTC page. Time the Animals **Live view** action separately
+when evaluating the Home Assistant dashboard.
+
+Run the smoke suite with the same browser, network path, and camera settings
+for each build. For cold starts, begin each attempt with no active camera
+consumers and wait for the cleanup scenario to pass before repeating.
+
+```sh
+python3 addon/tests/live/run.py --suite smoke
+python3 addon/tests/live/run.py --suite smoke --max-browser-startup-ms 5000
+```
+
+Run without a limit to establish a baseline. Set a limit appropriate to the
+installation to make slow first frames fail the browser scenario. Playback
+advancement and cleanup still need to pass.
+
 ## Known v1 boundaries and future work
 
 - Frigate detection/hardware decoder integration and Home Assistant Advanced Camera Card need a genuine installation-specific test adapter; do not infer them from FFmpeg or go2rtc WHEP success.

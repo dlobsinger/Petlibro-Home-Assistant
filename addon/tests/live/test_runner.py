@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import signal
 
 import run
@@ -81,6 +81,48 @@ class FFmpegVerdictTests(unittest.TestCase):
         self.assertIn('pipe:1', c)
         self.assertNotIn('copy', c)
         self.assertEqual(c[-3:], ['-f', 'null', '-'])
+
+
+class BrowserStartupTests(unittest.TestCase):
+    def test_browser_startup_limit_is_enforced_on_reported_frames(self):
+        cases = [
+            (None, 2450, "PASS"),
+            (2500, 2450, "PASS"),
+            (2500, 2500, "PASS"),
+            (2500, 2501, "FAIL"),
+            (2500, None, "FAIL"),
+        ]
+        for budget, frame_ms, expected in cases:
+            with self.subTest(budget=budget, frame_ms=frame_ms), tempfile.TemporaryDirectory() as directory:
+                runner = object.__new__(run.Runner)
+                runner.directory = Path(directory)
+                runner.args = type("Args", (), {
+                    "skip_browser": False,
+                    "max_browser_startup_ms": budget,
+                })()
+                runner.node = "node"
+                runner.api = "http://127.0.0.1:1984"
+                runner.stream = "sample"
+                runner.c = {}
+                runner.record = Mock()
+                runner.spawn = Mock()
+                proc = Mock(returncode=0)
+                runner.spawn.return_value = (proc, Mock(), Mock())
+                (runner.directory / "browser_video.result.json").write_text(json.dumps({
+                    "verdict": "PASS",
+                    "evidence": {} if frame_ms is None else {"firstFrameMs": frame_ms},
+                    "reason": "H.264 presented",
+                }))
+
+                with patch.object(Path, "exists", return_value=True), patch("run.terminate"):
+                    runner.browser()
+
+                name, verdict, evidence, _ = runner.record.call_args.args
+                self.assertEqual(name, "browser_video")
+                self.assertEqual(verdict, expected)
+                self.assertEqual(evidence.get("firstFrameMs"), frame_ms)
+                self.assertEqual(evidence.get("maxBrowserStartupMs"), budget)
+                self.assertFalse((runner.directory / "browser_video.json").exists())
 
 
 class TerminalStatusTests(unittest.TestCase):
