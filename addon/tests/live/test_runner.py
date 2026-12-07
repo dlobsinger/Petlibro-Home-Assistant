@@ -98,6 +98,7 @@ class BrowserStartupTests(unittest.TestCase):
                 runner.directory = Path(directory)
                 runner.args = type("Args", (), {
                     "skip_browser": False,
+                    "sample_low_light": True,
                     "max_browser_startup_ms": budget,
                 })()
                 runner.node = "node"
