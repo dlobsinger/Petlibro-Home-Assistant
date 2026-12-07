@@ -150,6 +150,12 @@ shows **Always active** / **Scheduled** for the protocol aging modes, **720p** /
 **1080p** for camera resolution, and **Single bowl** / **Dual bowl** for bowl
 setup while MQTT continues to carry the original enum values.
 
+The **Motion detected** MQTT event entity reports firmware `DETECTION_EVENT`
+messages with `type: MOTION`. It publishes one non-retained `motion_detected`
+event per recent message ID, with the original device timestamp in milliseconds.
+The controller saves recent IDs across reconnects and ignores events more than
+30 seconds old or more than 10 seconds ahead of its clock.
+
 Persistent controls become available only after the controller has read the
 feeder-side state API and mirrored its `/v1/core` result. Home Assistant state
 is not used as feeder truth. If the API becomes unreachable, the controller

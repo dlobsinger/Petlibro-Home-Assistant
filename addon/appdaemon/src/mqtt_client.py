@@ -14,6 +14,7 @@ from protocol import (
     AttrPushEventIn,
     AttrSetServiceIn,
     Commands,
+    DetectionEventIn,
     DeviceConfigSyncIn,
     DeviceRebootIn,
     DeviceStartEventIn,
@@ -76,6 +77,9 @@ INBOUND_MESSAGES = {
     ),
     Commands.GRAIN_OUTPUT_EVENT: InboundMessage(
         "event", GrainOutputEventIn.from_mqtt_payload
+    ),
+    Commands.DETECTION_EVENT: InboundMessage(
+        "event", DetectionEventIn.from_mqtt_payload
     ),
     Commands.ERROR_EVENT: InboundMessage("event", ErrorEventIn.from_mqtt_payload),
     Commands.GET_CONFIG: InboundMessage("config", GetConfigIn.from_mqtt_payload),
@@ -156,6 +160,9 @@ class Client:
 
     def grain_output_event_listen(self, callback):
         self._listen(Commands.GRAIN_OUTPUT_EVENT, callback)
+
+    def detection_event_listen(self, callback):
+        self._listen(Commands.DETECTION_EVENT, callback)
 
     def error_event_listen(self, callback):
         self._listen(Commands.ERROR_EVENT, callback)
@@ -264,6 +271,10 @@ class Client:
                 channel=channel,
                 command=command,
             )
+            return
+        # Some AppDaemon MQTT adapters omit this metadata. Timestamp validation
+        # and the message-ID guard still apply when it is unavailable.
+        if command == Commands.DETECTION_EVENT and str(data.get("retain")).lower() == "true":
             return
         context = {
             "topic": data.get("topic"),

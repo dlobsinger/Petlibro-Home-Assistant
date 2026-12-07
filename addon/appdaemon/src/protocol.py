@@ -16,6 +16,7 @@ class Commands:
     ATTR_GET_SERVICE = "ATTR_GET_SERVICE"
     ATTR_PUSH_EVENT = "ATTR_PUSH_EVENT"
     ATTR_SET_SERVICE = "ATTR_SET_SERVICE"
+    DETECTION_EVENT = "DETECTION_EVENT"
     DEVICE_CONFIG_SYNC = "DEVICE_CONFIG_SYNC"
     DEVICE_LOG_REPORT_EVENT = "DEVICE_LOG_REPORT_EVENT"
     DEVICE_REBOOT = "DEVICE_REBOOT"
@@ -695,6 +696,30 @@ class GrainOutputEventIn:
             data = data | { 'error_code': int(payload['errorCode']) }
 
         return GrainOutputEventIn(**data)
+
+@dataclass(frozen=True)
+class DetectionEventIn:
+    message_id: MessageId
+    timestamp_ms: int
+    type_: str
+
+    @staticmethod
+    def from_mqtt_payload(payload: dict) -> DetectionEventIn:
+        message_id = payload["msgId"]
+        timestamp_ms = payload["ts"]
+        type_ = payload["type"]
+        if (
+            not isinstance(message_id, str)
+            or not message_id.strip()
+            or len(message_id) > 128
+        ):
+            raise ValueError("msgId must be a nonempty string of at most 128 characters")
+        if type(timestamp_ms) is not int or timestamp_ms <= 0:
+            raise ValueError("ts must be a positive integer in epoch milliseconds")
+        if not isinstance(type_, str) or not type_:
+            raise ValueError("type must be a nonempty string")
+        return DetectionEventIn(MessageId(message_id), timestamp_ms, type_)
+
 
 @dataclass
 class ErrorEventIn:

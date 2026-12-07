@@ -13,6 +13,7 @@ from protocol import (
     AgingType,
     BowlMode,
     GrainOutputType,
+    DetectionEventIn,
     MotionDetectionRange,
     MotionDetectionSensitivity,
     NightVision,
@@ -25,6 +26,9 @@ from protocol import (
 )
 from settings_map import TRUTH_PROJECTIONS
 from state_agent import FeederTruth
+
+MOTION_EVENT_TOPIC = "motion_detection/event"
+MOTION_EVENT_TYPE = "motion_detected"
 
 
 class HomeAssistantDiscoveryMqtt:
@@ -206,6 +210,16 @@ class HomeAssistantDiscoveryMqtt:
             "config",
         )
 
+        self._mqtt_publish(
+            self._ha_config_topic_base_path_get("event", "motion_detection"),
+            {
+                "name": "Motion detected",
+                "unique_id": self._config_unique_id_get("event", "motion_detection"),
+                "device_class": "motion",
+                "state_topic": self._device_base_path_get(MOTION_EVENT_TOPIC),
+                "event_types": [MOTION_EVENT_TYPE],
+            } | self._device_flags_get(),
+        )
         self._ha_switch_config_publish(
             "Motion detection",
             "mdi:motion-sensor",
@@ -1023,6 +1037,19 @@ class HomeAssistantStatePublisher:
             payload = value
         self.mqtt.mqtt_publish(
             self.topic(topic), payload, namespace="mqtt", retain=retain
+        )
+
+    def publish_motion(self, message: DetectionEventIn) -> None:
+        self.mqtt.mqtt_publish(
+            self.topic(MOTION_EVENT_TOPIC),
+            json.dumps({
+                "event_type": MOTION_EVENT_TYPE,
+                "message_id": message.message_id.data,
+                "device_timestamp_ms": message.timestamp_ms,
+            }),
+            namespace="mqtt",
+            qos=0,
+            retain=False,
         )
 
     def clear_retained(self, topic: str) -> None:

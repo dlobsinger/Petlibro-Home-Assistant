@@ -19,7 +19,13 @@ from dispensing_status import (
 from feeder_mqtt_validation import validate_feeder_mqtt_destination
 from ha_entities import HomeAssistantDiscoveryMqtt, HomeAssistantStatePublisher
 from petlibro_logging import PetlibroLogger
-from protocol import GetFeedingPlanEventIn, GrainOutputEventIn, GrainOutputType
+from protocol import (
+    DetectionEventIn,
+    GetFeedingPlanEventIn,
+    GrainOutputEventIn,
+    GrainOutputType,
+    Timestamp,
+)
 from state_agent import (
     FeederPlan,
     FeederTruth,
@@ -37,6 +43,8 @@ from telemetry import TelemetryPublisher
 
 COMPATIBILITY_IDLE_MAX_AGE_SECONDS = 20
 COMPATIBILITY_PLAN_GUARD_SECONDS = 5 * 60
+MOTION_MAX_AGE_MS = 30_000
+MOTION_MAX_CLOCK_LEAD_MS = 10_000
 
 
 class Plaf203(adbase.ADBase):
@@ -229,6 +237,7 @@ class Plaf203(adbase.ADBase):
         self.backend.feeding_plan_request_listen(self._feeding_plan_requested)
         self.backend.device_started_listen(self._device_started)
         self.backend.food_output_progress_listen(self._food_output_progress)
+        self.backend.detection_event_listen(self._detection_event)
         self.backend.runtime_snapshot_listen(
             self.dispensing_status.runtime_snapshot_started,
             self._runtime_snapshot_result,
@@ -363,6 +372,20 @@ class Plaf203(adbase.ADBase):
             progress,
             self.backend.connection_generation,
         )
+
+    def _detection_event(self, message: DetectionEventIn) -> None:
+        if message.type_ != "MOTION":
+            return
+        now_ms = Timestamp.now().to_timestamp_epoch_ms()
+        age_ms = now_ms - message.timestamp_ms
+        if not -MOTION_MAX_CLOCK_LEAD_MS <= age_ms <= MOTION_MAX_AGE_MS:
+            return
+
+        # Save the occurrence before publishing: AppDaemon can reload the
+        # controller on a broker reconnect. Prefer a missed event to a replay
+        # if the process exits between saving and the non-retained publish.
+        if self.storage.claim_motion_id(message.message_id.data, now_ms):
+            self.state.publish_motion(message)
 
     def _home_assistant_status_cb(self, _eventname, data, _kwargs) -> None:
         payload = data.get("payload") if isinstance(data, dict) else None
