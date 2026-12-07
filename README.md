@@ -167,6 +167,15 @@ A successful installation leaves the feeder running OEM firmware with:
 See the [complete installation guide](docs/installation.md) and the
 [installer reference](installer/README.md) before modifying a feeder.
 
+## Watch through Home Assistant
+
+Open **Settings → Apps → Petlibro Local Hardened → Open Web UI**, then choose
+**stream** beside a camera. The single-camera player tries WebRTC first and
+opens compatibility playback if no frame appears within five seconds. You can
+also select **Use compatibility playback** immediately. If you need a different
+transport or several cameras on one page, select the cameras and modes on the
+go2rtc stream list and use its **stream** button.
+
 ## Runtime endpoints
 
 With default host networking:
