@@ -1,5 +1,5 @@
 name: Petlibro Local Hardened
-version: "0.3.19"
+version: "0.3.20"
 slug: petlibro_local
 description: Local PLAF203 MQTT control and camera streaming backend
 url: https://github.com/dlobsinger/Petlibro-Home-Assistant

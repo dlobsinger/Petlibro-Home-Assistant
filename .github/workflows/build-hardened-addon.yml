@@ -27,8 +27,8 @@ jobs:
       - name: Build and smoke-test image
         run: |
           set -eu
-          image=ghcr.io/dlobsinger/petlibro-local-hardened:0.3.19
-          docker build --file addon/Dockerfile --build-arg BUILD_VERSION=0.3.19 --tag "$image" .
+          image=ghcr.io/dlobsinger/petlibro-local-hardened:0.3.20
+          docker build --file addon/Dockerfile --build-arg BUILD_VERSION=0.3.20 --tag "$image" .
           docker run --rm --network none --entrypoint /bin/sh "$image" -ec '
             test -x /usr/local/bin/go2rtc
             /usr/local/bin/petlibro-local-run ingress
@@ -40,4 +40,4 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
-          docker push ghcr.io/dlobsinger/petlibro-local-hardened:0.3.19
+          docker push ghcr.io/dlobsinger/petlibro-local-hardened:0.3.20
