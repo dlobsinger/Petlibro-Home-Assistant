@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Re-check a failed feeder clock correction on every heartbeat. Clear the
+  NTP error as soon as the feeder's clock is confirmed within tolerance, and
+  retry the correction while drift persists, instead of keeping the error
+  until the next reconnect.
 - Restrict the go2rtc web UI and API to IPv4 loopback and remove permissive
   cross-origin access. Use a local SSH forward for remote administration.
   The Supervisor Web UI link and HTTP watchdog have been removed. Use RTSP for
